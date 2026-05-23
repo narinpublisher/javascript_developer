@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-wrapper">
+    <div class="search-bar">
+      <input type="text" id="city-input" placeholder="Search city..." />
+      <button id="search-btn">Search</button>
+    </div>
+ 
+    <div id="spinner" class="spinner hidden"></div>
+    <p id="error-msg" class="error hidden"></p>
+ 
+    <div id="weather-card" class="weather-card hidden">
+      <h1 id="city-name"></h1>
+      <p id="country-name" class="country"></p>
+      <div class="temp-row">
+        <span id="temp-value" class="temperature"></span>
+        <img id="weather-icon" src="" alt="" />
+      </div>
+      <p id="description" class="description"></p>
+      <div class="details-grid">
+        <div class="detail-item">
+          <span class="detail-label">Humidity</span>
+          <span id="humidity" class="detail-value"></span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Wind</span>
+          <span id="wind" class="detail-value"></span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Feels Like</span>
+          <span id="feels-like" class="detail-value"></span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Visibility</span>
+          <span id="visibility" class="detail-value"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

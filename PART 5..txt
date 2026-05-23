@@ -1,0 +1,685 @@
+🎯 PART FIVE
+
+App 4 — Interactive Flashcard Quiz
+Pages 113–136
+
+
+🌸 Tracking Progress Without a Framework
+---------------------------
+// === State ===
+let questions     = [];   // shuffled question array
+let currentIndex  = 0;    // which card we are on
+let score         = 0;    // correct answers
+let totalAnswered = 0;    // cards marked correct or wrong
+let isFlipped     = false; // is the card showing the answer?
+let isFinished    = false; // has the quiz ended?
+--------------------------
+
+
+🌳 6.2  Data Structure for Questions
+
+🌸 Array of Objects
+--------------------------
+const questionBank = [
+  {
+    id:       1,
+    question: 'What does the Array method map() return?',
+    answer:   'A new array with each element transformed by the callback.',
+    category: 'Array Methods'
+  },
+  {
+    id:       2,
+    question: 'What is the difference between == and ===?',
+    answer:   '== compares values with type coercion; === compares values AND types without coercion.',
+    category: 'Core JavaScript'
+  },
+  {
+    id:       3,
+    question: 'What does event.preventDefault() do?',
+    answer:   'It stops the browser's default behavior for the event, such as form submission or link navigation.',
+    category: 'DOM'
+  },
+  {
+    id:       4,
+    question: 'What is a closure?',
+    answer:   'A function that retains access to variables from its outer scope even after that outer function has returned.',
+    category: 'Core JavaScript'
+  },
+  {
+    id:       5,
+    question: 'What does Array.filter() return when no items pass the test?',
+    answer:   'An empty array []. It never returns null or undefined.',
+    category: 'Array Methods'
+  },
+  {
+    id:       6,
+    question: 'What is the purpose of async/await?',
+    answer:   'To write asynchronous code that reads like synchronous code, using Promises under the hood.',
+    category: 'Async'
+  },
+  {
+    id:       7,
+    question: 'What does localStorage.setItem() accept as its second argument?',
+    answer:   'A string. Use JSON.stringify() to store objects and JSON.parse() to retrieve them.',
+    category: 'Browser APIs'
+  },
+  {
+    id:       8,
+    question: 'What is event delegation?',
+    answer:   'Attaching a single event listener to a parent element and using event.target to identify which child was clicked.',
+    category: 'DOM'
+  },
+  {
+    id:       9,
+    question: 'What does the spread operator ... do to an array?',
+    answer:   'It expands the array into individual elements. [...arr] creates a shallow copy.',
+    category: 'Core JavaScript'
+  },
+  {
+    id:       10,
+    question: 'What does reduce() require as its second argument, and why?',
+    answer:   'An initial value for the accumulator. Without it, reduce() uses the first element as the start, which fails on empty arrays.',
+    category: 'Array Methods'
+  },
+];
+--------------------------
+
+
+🌸 The Fisher-Yates Shuffle Algorithm
+--------------------------
+function shuffle(array) {
+  const arr = [...array];              // copy; never mutate the original
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1)); // random index 0..i
+    [arr[i], arr[j]] = [arr[j], arr[i]];           // ES6 destructure swap
+  }
+  return arr;
+}
+--------------------------
+
+Without destructuring you would need a temporary variable:
+--------------------------
+// Old way — still works, just more verbose
+const temp = arr[i];
+arr[i] = arr[j];
+arr[j] = temp;
+--------------------------
+
+
+
+🌳 6.3  Rendering the Current Card
+
+🌸 Folder Structure
+
+Create a new folder called flashcard-quiz:
+
+flashcard-quiz/
+  ├── index.html
+  ├── style.css
+  └── app.js
+
+
+📃 index.html
+--------------------------
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JavaScript Flashcard Quiz</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+
+
+    <!-- Header -->
+    <div class="header">
+      <h1>JS Flashcard Quiz</h1>
+      <div class="score-display">
+        <span>Score: <strong id="score-val">0</strong></span>
+        <span id="progress-label">Card 1 of 10</span>
+      </div>
+    </div>
+
+
+    <!-- Progress Bar -->
+    <div class="progress-bar-wrap">
+      <div id="progress-bar" class="progress-bar"></div>
+    </div>
+
+
+    <!-- Flashcard -->
+    <div class="card-scene">
+      <div id="card" class="card">
+        <div class="card-face card-front">
+          <p class="card-label">QUESTION</p>
+          <p id="question-text" class="card-text"></p>
+          <p class="card-hint">Click to reveal answer</p>
+        </div>
+        <div class="card-face card-back">
+          <p class="card-label">ANSWER</p>
+          <p id="answer-text" class="card-text"></p>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Answer Buttons -->
+    <div id="answer-btns" class="answer-btns hidden">
+      <button id="wrong-btn"   class="btn btn-wrong">Got It Wrong</button>
+      <button id="correct-btn" class="btn btn-correct">Got It Right</button>
+    </div>
+
+
+    <!-- Category Badge -->
+    <p id="category-badge" class="category-badge"></p>
+
+
+    <!-- Summary Screen -->
+    <div id="summary" class="summary hidden">
+      <h2>Quiz Complete!</h2>
+      <p id="summary-score" class="summary-score"></p>
+      <p id="summary-grade" class="summary-grade"></p>
+      <button id="restart-btn" class="btn btn-restart">Restart Quiz</button>
+    </div>
+
+
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
+--------------------------
+
+
+🌸 Index-Based Navigation
+--------------------------
+function renderCard() {
+  if (isFinished) return;
+
+
+  const q = questions[currentIndex];
+
+
+  // Populate content
+  document.querySelector('#question-text').textContent = q.question;
+  document.querySelector('#answer-text').textContent   = q.answer;
+  document.querySelector('#category-badge').textContent = q.category;
+
+
+  // Reset flip state for new card
+  isFlipped = false;
+  card.classList.remove('flipped');
+  answerBtns.classList.add('hidden');
+
+
+  // Update progress
+  progressLabel.textContent = `Card ${currentIndex + 1} of ${questions.length}`;
+  const pct = (currentIndex / questions.length) * 100;
+  progressBar.style.width = `${pct}%`;
+}
+--------------------------
+
+
+🌸 The Card Flip Reveal
+--------------------------
+card.addEventListener('click', () => {
+  if (isFlipped) return;  // already showing answer, ignore
+  isFlipped = true;
+  card.classList.add('flipped');
+  answerBtns.classList.remove('hidden');
+});
+--------------------------
+
+
+🌳 6.4  Tracking Score & Progress
+
+🌸 The Answer Handlers
+--------------------------
+correctBtn.addEventListener('click', () => handleAnswer(true));
+wrongBtn.addEventListener('click',   () => handleAnswer(false));
+ 
+function handleAnswer(isCorrect) {
+  if (isCorrect) score++;
+  totalAnswered++;
+ 
+  // Update score display immediately
+  scoreVal.textContent = score;
+ 
+  currentIndex++;
+ 
+  if (currentIndex >= questions.length) {
+    isFinished = true;
+    showSummary();
+  } else {
+    renderCard();
+  }
+}
+--------------------------
+
+
+🌳 6.5  CSS Class Toggling for Animations
+
+🌸 classList.add / remove / toggle
+--------------------------
+// Add a class (safe to call even if already present)
+element.classList.add('active');
+ 
+// Remove a class (safe to call even if not present)
+element.classList.remove('active');
+ 
+// Toggle: adds if absent, removes if present
+element.classList.toggle('active');
+ 
+// Check if a class is present
+element.classList.contains('active'); // true or false
+--------------------------
+
+
+
+🌳 6.7  Quiz Summary Screen
+
+🌸 Calculating the Grade
+--------------------------
+function getGrade(pct) {
+  if (pct >= 90) return { letter: 'A', message: 'Outstanding! You know your JavaScript.' };
+  if (pct >= 80) return { letter: 'B', message: "Great work. A few more review sessions and you'll be solid." };
+  if (pct >= 70) return { letter: 'C', message: 'Not bad. Focus on the questions you missed.' };
+  if (pct >= 60) return { letter: 'D', message: 'Keep practicing. Review the Core JavaScript section.' };
+  return         { letter: 'F', message: 'Time to go back to basics. Re-read Part 1 and try again.' };
+}
+--------------------------
+
+
+🌸 The showSummary() Function
+--------------------------
+function showSummary() {
+  // Hide the card and answer area
+  document.querySelector('.card-scene').classList.add('hidden');
+  document.querySelector('#answer-btns').classList.add('hidden');
+  document.querySelector('#category-badge').classList.add('hidden');
+ 
+  // Fill the progress bar to 100%
+  progressBar.style.width = '100%';
+ 
+  // Calculate and display the result
+  const pct   = Math.round((score / questions.length) * 100);
+  const grade = getGrade(pct);
+ 
+  document.querySelector('#summary-score').textContent =
+    `You scored ${score} out of ${questions.length} (${pct}%)`;
+  document.querySelector('#summary-grade').textContent =
+    `${grade.letter} — ${grade.message}`;
+ 
+  // Show the summary panel
+  document.querySelector('#summary').classList.remove('hidden');
+}
+--------------------------
+
+
+🌸 Restart Functionality
+--------------------------
+document.querySelector('#restart-btn').addEventListener('click', restart);
+ 
+function restart() {
+  // Reset all state
+  currentIndex  = 0;
+  score         = 0;
+  totalAnswered = 0;
+  isFlipped     = false;
+  isFinished    = false;
+ 
+  // Reset the UI
+  scoreVal.textContent = '0';
+  document.querySelector('#summary').classList.add('hidden');
+  document.querySelector('.card-scene').classList.remove('hidden');
+  document.querySelector('#category-badge').classList.remove('hidden');
+ 
+  // Reshuffle and start
+  questions = shuffle(questionBank);
+  renderCard();
+}
+--------------------------
+
+
+🌸 The Complete app.js
+--------------------------
+// === Question Bank ===
+const questionBank = [
+  {
+    id:       1,
+    question: 'What does the Array method map() return?',
+    answer:   'A new array with each element transformed by the callback.',
+    category: 'Array Methods'
+  },
+  {
+    id:       2,
+    question: 'What is the difference between == and ===?',
+    answer:   '== compares values with type coercion; === compares values AND types without coercion.',
+    category: 'Core JavaScript'
+  },
+  {
+    id:       3,
+    question: 'What does event.preventDefault() do?',
+    answer:   'It stops the browser\'s default behavior for the event, such as form submission or link navigation.',
+    category: 'DOM'
+  },
+  {
+    id:       4,
+    question: 'What is a closure?',
+    answer:   'A function that retains access to variables from its outer scope even after that outer function has returned.',
+    category: 'Core JavaScript'
+  },
+  {
+    id:       5,
+    question: 'What does Array.filter() return when no items pass the test?',
+    answer:   'An empty array []. It never returns null or undefined.',
+    category: 'Array Methods'
+  },
+  {
+    id:       6,
+    question: 'What is the purpose of async/await?',
+    answer:   'To write asynchronous code that reads like synchronous code, using Promises under the hood.',
+    category: 'Async'
+  },
+  {
+    id:       7,
+    question: 'What does localStorage.setItem() accept as its second argument?',
+    answer:   'A string. Use JSON.stringify() to store objects and JSON.parse() to retrieve them.',
+    category: 'Browser APIs'
+  },
+  {
+    id:       8,
+    question: 'What is event delegation?',
+    answer:   'Attaching a single event listener to a parent element and using event.target to identify which child was clicked.',
+    category: 'DOM'
+  },
+  {
+    id:       9,
+    question: 'What does the spread operator ... do to an array?',
+    answer:   'It expands the array into individual elements. [...arr] creates a shallow copy.',
+    category: 'Core JavaScript'
+  },
+  {
+    id:       10,
+    question: 'What does reduce() require as its second argument, and why?',
+    answer:   'An initial value for the accumulator. Without it, reduce() uses the first element as the start, which fails on empty arrays.',
+    category: 'Array Methods'
+  },
+];
+ 
+// === State ===
+let questions     = [];
+let currentIndex  = 0;
+let score         = 0;
+let totalAnswered = 0;
+let isFlipped     = false;
+let isFinished    = false;
+ 
+// === Element References ===
+const card          = document.querySelector('#card');
+const answerBtns    = document.querySelector('#answer-btns');
+const correctBtn    = document.querySelector('#correct-btn');
+const wrongBtn      = document.querySelector('#wrong-btn');
+const scoreVal      = document.querySelector('#score-val');
+const progressLabel = document.querySelector('#progress-label');
+const progressBar   = document.querySelector('#progress-bar');
+ 
+// === Shuffle (Fisher-Yates) ===
+function shuffle(array) {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+ 
+// === Render Card ===
+function renderCard() {
+  if (isFinished) return;
+  const q = questions[currentIndex];
+  document.querySelector('#question-text').textContent  = q.question;
+  document.querySelector('#answer-text').textContent    = q.answer;
+  document.querySelector('#category-badge').textContent = q.category;
+  isFlipped = false;
+  card.classList.remove('flipped');
+  answerBtns.classList.add('hidden');
+  progressLabel.textContent = `Card ${currentIndex + 1} of ${questions.length}`;
+  progressBar.style.width   = `${(currentIndex / questions.length) * 100}%`;
+}
+ 
+// === Event Listeners ===
+card.addEventListener('click', () => {
+  if (isFlipped) return;
+  isFlipped = true;
+  card.classList.add('flipped');
+  answerBtns.classList.remove('hidden');
+});
+ 
+correctBtn.addEventListener('click', () => handleAnswer(true));
+wrongBtn.addEventListener('click',   () => handleAnswer(false));
+ 
+// === Handle Answer ===
+function handleAnswer(isCorrect) {
+  if (isCorrect) score++;
+  totalAnswered++;
+  scoreVal.textContent = score;
+  currentIndex++;
+  if (currentIndex >= questions.length) {
+    isFinished = true;
+    showSummary();
+  } else {
+    renderCard();
+  }
+}
+ 
+// === Grade ===
+function getGrade(pct) {
+  if (pct >= 90) return { letter: 'A', message: 'Outstanding! You know your JavaScript.' };
+  if (pct >= 80) return { letter: 'B', message: "Great work. A few more review sessions and you'll be solid." };    
+  if (pct >= 70) return { letter: 'C', message: 'Not bad. Focus on the questions you missed.' };
+  if (pct >= 60) return { letter: 'D', message: 'Keep practicing. Review the Core JavaScript section.' };
+  return         { letter: 'F', message: 'Time to go back to basics. Re-read Part 1 and try again.' };
+}
+ 
+// === Show Summary ===
+function showSummary() {
+  document.querySelector('.card-scene').classList.add('hidden');
+  document.querySelector('#answer-btns').classList.add('hidden');
+  document.querySelector('#category-badge').classList.add('hidden');
+  progressBar.style.width = '100%';
+  const pct   = Math.round((score / questions.length) * 100);
+  const grade = getGrade(pct);
+  document.querySelector('#summary-score').textContent =
+    `You scored ${score} out of ${questions.length} (${pct}%)`;
+  document.querySelector('#summary-grade').textContent =
+    `${grade.letter} — ${grade.message}`;
+  document.querySelector('#summary').classList.remove('hidden');
+}
+ 
+// === Restart ===
+document.querySelector('#restart-btn').addEventListener('click', () => {
+  currentIndex = 0; score = 0; totalAnswered = 0;
+  isFlipped = false; isFinished = false;
+  scoreVal.textContent = '0';
+  document.querySelector('#summary').classList.add('hidden');
+  document.querySelector('.card-scene').classList.remove('hidden');
+  document.querySelector('#category-badge').classList.remove('hidden');
+  questions = shuffle(questionBank);
+  renderCard();
+});
+ 
+// === Init ===
+questions = shuffle(questionBank);
+renderCard();
+--------------------------
+
+
+🌸 The Complete CSS
+Open style.css and type the full stylesheet:
+--------------------------
+/* === Reset & Base === */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+body {
+  font-family:     'Segoe UI', Arial, sans-serif;
+  background:      #f0f4f8;
+  color:           #1a1a2e;
+  min-height:      100vh;
+  display:         flex;
+  align-items:     flex-start;
+  justify-content: center;
+  padding:         2rem 1rem;
+}
+ 
+.app-container { width: 100%; max-width: 600px; }
+ 
+/* === Header === */
+.header {
+  display:         flex;
+  justify-content: space-between;
+  align-items:     center;
+  margin-bottom:   1rem;
+}
+.header h1   { font-size: 1.4rem; color: #1f3864; }
+.score-display { display: flex; flex-direction: column; align-items: flex-end;
+                 font-size: 0.9rem; color: #555; gap: 0.2rem; }
+.score-display strong { color: #1f3864; font-size: 1.1rem; }
+ 
+/* === Progress Bar === */
+.progress-bar-wrap {
+  background:    #dde3ec;
+  border-radius: 99px;
+  height:        6px;
+  margin-bottom: 2rem;
+  overflow:      hidden;
+}
+.progress-bar {
+  height:     100%;
+  background: #2e75b6;
+  width:      0%;
+  transition: width 0.4s ease;
+  border-radius: 99px;
+}
+ 
+/* === Card Scene & 3D Flip === */
+.card-scene {
+  perspective:   1000px;
+  margin-bottom: 1.5rem;
+}
+ 
+.card {
+  width:           100%;
+  height:          240px;
+  position:        relative;
+  transform-style: preserve-3d;
+  transition:      transform 0.6s ease;
+  cursor:          pointer;
+}
+ 
+.card.flipped { transform: rotateY(180deg); }
+ 
+.card-face {
+  position:           absolute;
+  inset:              0;
+  border-radius:      16px;
+  display:            flex;
+  flex-direction:     column;
+  align-items:        center;
+  justify-content:    center;
+  padding:            2rem;
+  backface-visibility: hidden;
+  gap:                0.75rem;
+}
+ 
+.card-front {
+  background:  white;
+  box-shadow:  0 4px 20px rgba(0,0,0,0.10);
+  border:      2px solid #dde3ec;
+}
+ 
+.card-back {
+  background:  #1f3864;
+  color:       white;
+  transform:   rotateY(180deg);
+  box-shadow:  0 4px 20px rgba(31,56,100,0.30);
+}
+ 
+.card-label {
+  font-size:      0.7rem;
+  font-weight:    700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity:        0.5;
+}
+ 
+.card-text {
+  font-size:   1.05rem;
+  line-height: 1.6;
+  text-align:  center;
+}
+ 
+.card-hint {
+  font-size: 0.8rem;
+  color:     #aaa;
+  font-style: italic;
+}
+ 
+/* === Answer Buttons === */
+.answer-btns {
+  display:         flex;
+  gap:             1rem;
+  justify-content: center;
+  margin-bottom:   1rem;
+}
+ 
+.btn {
+  padding:       0.7rem 1.5rem;
+  border:        none;
+  border-radius: 10px;
+  font-size:     0.95rem;
+  font-weight:   700;
+  cursor:        pointer;
+  transition:    transform 0.15s, box-shadow 0.15s;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+ 
+.btn-wrong   { background: #c0392b; color: white; }
+.btn-correct { background: #27ae60; color: white; }
+.btn-restart { background: #2e75b6; color: white; margin-top: 1.5rem; }
+ 
+/* === Category Badge === */
+.category-badge {
+  text-align:     center;
+  font-size:      0.78rem;
+  font-weight:    700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color:          #2e75b6;
+  opacity:        0.8;
+}
+ 
+/* === Summary Screen === */
+.summary {
+  text-align:  center;
+  padding:     3rem 2rem;
+  background:  white;
+  border-radius: 16px;
+  box-shadow:  0 4px 20px rgba(0,0,0,0.08);
+}
+.summary h2       { font-size: 1.8rem; color: #1f3864; margin-bottom: 1rem; }
+.summary-score    { font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem; }
+.summary-grade    { font-size: 1rem; color: #555; }
+ 
+/* === Utility === */
+.hidden { display: none; }
+ 
+/* === Responsive === */
+@media (max-width: 480px) {
+  .card { height: 220px; }
+  .card-text { font-size: 0.95rem; }
+  .answer-btns { flex-direction: column; }
+  .btn { width: 100%; text-align: center; }
+}
+--------------------------

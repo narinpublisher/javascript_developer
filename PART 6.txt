@@ -1,0 +1,721 @@
+🎯 PART SIX
+
+App 5 — Kanban Task Board
+Pages 137–162
+
+
+
+🌳 7.1  Project Architecture
+
+🌸 The Column Model
+-------------------------------
+// Board state — the single source of truth
+const board = {
+  todo:        [],   // array of card objects
+  inprogress:  [],
+  done:        [],
+};
+Each card is a plain object with three properties:
+// Card object shape
+{
+  id:    'card-1748291034521',  // unique ID from Date.now()
+  text:  'Write the intro section',
+  color: '#ffffff',             // background color chosen by user
+}
+------------------------------
+
+
+📁 Folder Structure
+
+Create a new folder called kanban-board:
+kanban-board/
+  ├── index.html
+  ├── style.css
+  └── app.js
+
+
+
+🌸 Data Initialization
+------------------------------
+function loadBoard() {
+  const saved = localStorage.getItem('kanban-board');
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    board.todo       = parsed.todo       || [];
+    board.inprogress = parsed.inprogress || [];
+    board.done       = parsed.done       || [];
+  } else {
+    // Seed with sample cards for a first-time user
+    board.todo = [
+      { id: 'seed-1', text: 'Read the project brief',        color: '#ffffff' },
+      { id: 'seed-2', text: 'Set up the development environment', color: '#ffffff' },
+      { id: 'seed-3', text: 'Write the HTML structure',       color: '#ffffff' },
+    ];
+    board.inprogress = [
+      { id: 'seed-4', text: 'Design the card component',     color: '#fff3cd' },
+    ];
+    board.done = [
+      { id: 'seed-5', text: 'Define the data model',         color: '#d4edda' },
+    ];
+  }
+}
+------------------------------
+
+
+
+🌳7.2  Building the Board UI
+
+The HTML
+Open index.html and type the following:
+
+📃 index.html
+------------------------------
+!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kanban Task Board</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="app-header">
+    <h1>Kanban Task Board</h1>
+  </header>
+
+  <main class="board">
+
+    <div class="column" id="col-todo" data-column="todo">
+      <div class="column-header">
+        <span class="column-title">To Do</span>
+        <span class="card-count" id="count-todo">0</span>
+      </div>
+      <div class="card-list" id="list-todo"></div>
+      <div class="add-card-form">
+        <textarea id="input-todo" placeholder="Add a task..." rows="2"></textarea>
+        <button class="btn-add" data-column="todo">+ Add Card</button>
+      </div>
+    </div>
+
+    <div class="column" id="col-inprogress" data-column="inprogress">
+      <div class="column-header">
+        <span class="column-title">In Progress</span>
+        <span class="card-count" id="count-inprogress">0</span>
+      </div>
+      <div class="card-list" id="list-inprogress"></div>
+      <div class="add-card-form">
+        <textarea id="input-inprogress" placeholder="Add a task..." rows="2"></textarea>
+        <button class="btn-add" data-column="inprogress">+ Add Card</button>
+      </div>
+    </div>
+
+    <div class="column" id="col-done" data-column="done">
+      <div class="column-header">
+        <span class="column-title">Done</span>
+        <span class="card-count" id="count-done">0</span>
+      </div>
+      <div class="card-list" id="list-done"></div>
+      <div class="add-card-form">
+        <textarea id="input-done" placeholder="Add a task..." rows="2"></textarea>
+        <button class="btn-add" data-column="done">+ Add Card</button>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
+------------------------------
+
+
+🌸 Columns as Flex Containers
+
+📃 style.css
+------------------------------
+/* === Reset & Base === */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family:  'Segoe UI', Arial, sans-serif;
+  background:   #eef2f7;
+  color:        #1a1a2e;
+  min-height:   100vh;
+}
+
+.app-header {
+  background:  #1f3864;
+  color:       white;
+  padding:     1rem 2rem;
+  font-size:   1.2rem;
+  font-weight: 700;
+}
+
+.board {
+  display:   flex;
+  gap:       1.5rem;
+  padding:   2rem;
+  align-items: flex-start;
+  min-height: calc(100vh - 56px);
+}
+
+.column {
+  flex:          1;
+  background:    #dde3ec;
+  border-radius: 12px;
+  padding:       1rem;
+  min-width:     0;           /* prevents flex overflow on long text */
+}
+
+.column-header {
+  display:         flex;
+  justify-content: space-between;
+  align-items:     center;
+  margin-bottom:   1rem;
+}
+
+.column-title { font-weight: 700; font-size: 0.95rem; text-transform: uppercase;
+                letter-spacing: 0.05em; color: #1f3864; }
+
+.card-count {
+  background:    #1f3864;
+  color:         white;
+  border-radius: 99px;
+  padding:       0.1rem 0.5rem;
+  font-size:     0.78rem;
+  font-weight:   700;
+}
+
+.card-list {
+  min-height:    80px;
+  display:       flex;
+  flex-direction: column;
+  gap:           0.75rem;
+  margin-bottom: 1rem;
+}
+------------------------------
+
+
+🌸 Rendering Cards from the Board Object
+------------------------------
+function renderBoard() {
+  ['todo', 'inprogress', 'done'].forEach(col => {
+    const list  = document.querySelector(`#list-${col}`);
+    const count = document.querySelector(`#count-${col}`);
+    list.innerHTML = '';
+    board[col].forEach(card => list.appendChild(createCardEl(card, col)));
+    count.textContent = board[col].length;
+  });
+}
+
+function createCardEl(card, column) {
+  const el = document.createElement('div');
+  el.className        = 'card';
+  el.draggable        = true;
+  el.dataset.id       = card.id;
+  el.dataset.column   = column;
+  el.style.background = card.color;
+  el.innerHTML = `
+    <p class="card-text">${card.text}</p>
+    <button class="btn-delete" data-id="${card.id}" data-column="${column}">
+      ×
+    </button>
+  `;
+  return el;
+}
+------------------------------
+
+
+🌳 7.3  The Drag and Drop API
+
+🌸 dataTransfer: Passing Data Between Events
+------------------------------
+// Write in dragstart
+element.addEventListener('dragstart', (e) => {
+  e.dataTransfer.setData('text/plain', JSON.stringify({
+    id:     card.id,
+    column: column,
+  }));
+  e.dataTransfer.effectAllowed = 'move';
+});
+
+// Read in drop
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  const data       = JSON.parse(e.dataTransfer.getData('text/plain'));
+  const { id, column: fromCol } = data;
+  const toCol = e.currentTarget.dataset.column;
+  moveCard(id, fromCol, toCol);
+});
+------------------------------
+
+
+🌳 7.4  Moving Cards Between Columns
+
+🌸 The moveCard() Function
+------------------------------
+function moveCard(cardId, fromCol, toCol) {
+  if (fromCol === toCol) return;  // dropped on the same column, nothing to do
+
+  // Find the card object in the source column
+  const cardIndex = board[fromCol].findIndex(c => c.id === cardId);
+  if (cardIndex === -1) return;   // not found — defensive guard
+
+  // Remove from source and insert into target
+  const [card] = board[fromCol].splice(cardIndex, 1);
+  board[toCol].push(card);
+
+  // Persist and re-render
+  saveBoard();
+  renderBoard();
+}
+------------------------------
+
+
+🌸 Wiring Up the Full Event Listeners
+------------------------------
+function createCardEl(card, column) {
+  const el = document.createElement('div');
+  el.className        = 'card';
+  el.draggable        = true;
+  el.dataset.id       = card.id;
+  el.dataset.column   = column;
+  el.style.background = card.color;
+
+  el.innerHTML = `
+    <p class="card-text">${card.text}</p>
+    <button class="btn-delete" data-id="${card.id}" data-column="${column}">×</button>
+  `;
+
+  // === Drag events ===
+  el.addEventListener('dragstart', (e) => {
+    e.dataTransfer.setData('text/plain', JSON.stringify({ id: card.id, column }));
+    e.dataTransfer.effectAllowed = 'move';
+    el.classList.add('dragging');
+  });
+
+  el.addEventListener('dragend', () => {
+    el.classList.remove('dragging');
+  });
+
+  return el;
+}
+
+// Attach drop handlers to each card-list
+['todo', 'inprogress', 'done'].forEach(col => {
+  const list = document.querySelector(`#list-${col}`);
+
+  list.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    list.classList.add('drag-over');
+  });
+
+  list.addEventListener('dragleave', () => {
+    list.classList.remove('drag-over');
+  });
+
+  list.addEventListener('drop', (e) => {
+    e.preventDefault();
+    list.classList.remove('drag-over');
+    const { id, column: fromCol } = JSON.parse(e.dataTransfer.getData('text/plain'));
+    moveCard(id, fromCol, col);
+  });
+});
+------------------------------
+
+
+🌸 Visual Drag Feedback
+------------------------------
+.card.dragging {
+  opacity:    0.4;
+  transform:  rotate(2deg) scale(1.03);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+
+.card-list.drag-over {
+  background:    #c8d8ea;
+  border:        2px dashed #2e75b6;
+  border-radius: 8px;
+}
+------------------------------
+
+
+🌳 7.5  localStorage Fundamentals
+
+🌸 What localStorage Is
+------------------------------
+// Write a value (must be a string)
+localStorage.setItem('key', 'value');
+
+// Read a value (returns null if key does not exist)
+const val = localStorage.getItem('key');
+
+// Delete one key
+localStorage.removeItem('key');
+
+// Delete everything in this origin's localStorage
+localStorage.clear();
+------------------------------
+
+
+🌸 JSON.stringify and JSON.parse
+------------------------------
+// Saving: object → string → localStorage
+function saveBoard() {
+  localStorage.setItem('kanban-board', JSON.stringify(board));
+}
+
+// Loading: localStorage → string → object
+function loadBoard() {
+  const saved = localStorage.getItem('kanban-board');
+  if (!saved) return;     // nothing stored yet, use defaults
+  const parsed = JSON.parse(saved);
+  board.todo       = parsed.todo       || [];
+  board.inprogress = parsed.inprogress || [];
+  board.done       = parsed.done       || [];
+}
+------------------------------
+
+
+🌸 When to Read and When to Write
+------------------------------
+// On page load — read from storage once
+loadBoard();
+renderBoard();
+
+// After any mutation — write to storage
+function addCard(column, text, color) {
+  board[column].push({ id: `card-${Date.now()}`, text, color });
+  saveBoard();   // <-- always save after mutating
+  renderBoard();
+}
+
+function moveCard(id, fromCol, toCol) {
+  // ... move logic ...
+  saveBoard();   // <-- always save after mutating
+  renderBoard();
+}
+------------------------------
+
+
+🌳 7.6  Persisting Board State
+
+🌸Hydrating on Page Load
+
+The complete initialization sequence at the bottom of app.js:
+------------------------------
+// === Init ===
+loadBoard();     // populate board{} from localStorage (or seed data)
+setupDropZones(); // attach dragover / dragleave / drop to each card-list
+renderBoard();   // draw the UI from board{}
+
+// One delegated click handler for all add-card buttons and delete buttons
+document.querySelector('.board').addEventListener('click', (e) => {
+  if (e.target.classList.contains('btn-add')) {
+    const col   = e.target.dataset.column;
+    const input = document.querySelector(`#input-${col}`);
+    const text  = input.value.trim();
+    if (!text) return;
+    addCard(col, text, '#ffffff');
+    input.value = '';
+  }
+
+  if (e.target.classList.contains('btn-delete')) {
+    const { id, column } = e.target.dataset;
+    deleteCard(id, column);
+  }
+});
+------------------------------
+
+
+🌳 7.7  Adding & Deleting Cards
+
+🌸 Dynamic Card Creation
+------------------------------
+function addCard(column, text, color = '#ffffff') {
+  const newCard = {
+    id:    `card-${Date.now()}`,
+    text:  text,
+    color: color,
+  };
+  board[column].push(newCard);
+  saveBoard();
+  renderBoard();
+}
+------------------------------
+
+
+🌸 Confirmation Before Delete
+------------------------------
+function deleteCard(cardId, column) {
+  const confirmed = window.confirm('Delete this card? This cannot be undone.');
+  if (!confirmed) return;
+
+  board[column] = board[column].filter(c => c.id !== cardId);
+  saveBoard();
+  renderBoard();
+}
+------------------------------
+
+
+The Complete app.js
+
+📃 app.js
+------------------------------
+// === Board State ===
+const board = { todo: [], inprogress: [], done: [] };
+
+// === localStorage ===
+function saveBoard() {
+  localStorage.setItem('kanban-board', JSON.stringify(board));
+}
+
+function loadBoard() {
+  const saved = localStorage.getItem('kanban-board');
+  if (saved) {
+    const p = JSON.parse(saved);
+    board.todo       = p.todo       || [];
+    board.inprogress = p.inprogress || [];
+    board.done       = p.done       || [];
+  } else {
+    board.todo = [
+      { id: 'seed-1', text: 'Read the project brief',          color: '#ffffff' },
+      { id: 'seed-2', text: 'Set up the development environment', color: '#ffffff' },
+      { id: 'seed-3', text: 'Write the HTML structure',         color: '#ffffff' },
+    ];
+    board.inprogress = [{ id: 'seed-4', text: 'Design the card component', color: '#fff3cd' }];
+    board.done       = [{ id: 'seed-5', text: 'Define the data model',      color: '#d4edda' }];
+  }
+}
+
+// === Card Element Factory ===
+function createCardEl(card, column) {
+  const el = document.createElement('div');
+  el.className        = 'card';
+  el.draggable        = true;
+  el.dataset.id       = card.id;
+  el.dataset.column   = column;
+  el.style.background = card.color;
+  el.innerHTML = `
+    <p class="card-text">${card.text}</p>
+    <button class="btn-delete" data-id="${card.id}" data-column="${column}">×</button>
+  `;
+  el.addEventListener('dragstart', (e) => {
+    e.dataTransfer.setData('text/plain', JSON.stringify({ id: card.id, column }));
+    e.dataTransfer.effectAllowed = 'move';
+    el.classList.add('dragging');
+  });
+  el.addEventListener('dragend', () => el.classList.remove('dragging'));
+  return el;
+}
+
+// === Render ===
+function renderBoard() {
+  ['todo', 'inprogress', 'done'].forEach(col => {
+    const list  = document.querySelector(`#list-${col}`);
+    const count = document.querySelector(`#count-${col}`);
+    list.innerHTML = '';
+    board[col].forEach(card => list.appendChild(createCardEl(card, col)));
+    count.textContent = board[col].length;
+  });
+}
+
+// === Drop Zones ===
+function setupDropZones() {
+  ['todo', 'inprogress', 'done'].forEach(col => {
+    const list = document.querySelector(`#list-${col}`);
+    list.addEventListener('dragover',  (e) => { e.preventDefault(); list.classList.add('drag-over'); });
+    list.addEventListener('dragleave', ()  => list.classList.remove('drag-over'));
+    list.addEventListener('drop', (e) => {
+      e.preventDefault();
+      list.classList.remove('drag-over');
+      const { id, column: fromCol } = JSON.parse(e.dataTransfer.getData('text/plain'));
+      moveCard(id, fromCol, col);
+    });
+  });
+}
+
+// === Mutations ===
+function addCard(column, text, color = '#ffffff') {
+  board[column].push({ id: `card-${Date.now()}`, text, color });
+  saveBoard(); renderBoard();
+}
+
+function moveCard(cardId, fromCol, toCol) {
+  if (fromCol === toCol) return;
+  const idx = board[fromCol].findIndex(c => c.id === cardId);
+  if (idx === -1) return;
+  const [card] = board[fromCol].splice(idx, 1);
+  board[toCol].push(card);
+  saveBoard(); renderBoard();
+}
+
+function deleteCard(cardId, column) {
+  if (!window.confirm('Delete this card? This cannot be undone.')) return;
+  board[column] = board[column].filter(c => c.id !== cardId);
+  saveBoard(); renderBoard();
+}
+
+// === Delegated Click Handler ===
+document.querySelector('.board').addEventListener('click', (e) => {
+  if (e.target.classList.contains('btn-add')) {
+    const col   = e.target.dataset.column;
+    const input = document.querySelector(`#input-${col}`);
+    const text  = input.value.trim();
+    if (!text) return;
+    addCard(col, text, '#ffffff');
+    input.value = '';
+    return;
+  }
+  if (e.target.classList.contains('btn-delete')) {
+    deleteCard(e.target.dataset.id, e.target.dataset.column);
+  }
+});
+
+// === Init ===
+loadBoard();
+setupDropZones();
+renderBoard();
+------------------------------
+
+
+🌸 The Complete CSS
+
+📃 style.css
+------------------------------
+/* === Cards === */
+.card {
+  background:    white;
+  border-radius: 8px;
+  padding:       0.75rem;
+  box-shadow:    0 1px 4px rgba(0,0,0,0.10);
+  cursor:        grab;
+  position:      relative;
+  transition:    transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+}
+.card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+
+
+.card-text { font-size: 0.9rem; line-height: 1.5; padding-right: 1.5rem; }
+
+
+.btn-delete {
+  position:   absolute;
+  top:        0.4rem;
+  right:      0.4rem;
+  background: none;
+  border:     none;
+  color:      #aaa;
+  font-size:  1rem;
+  cursor:     pointer;
+  line-height: 1;
+  padding:    0.1rem 0.3rem;
+  border-radius: 4px;
+}
+.btn-delete:hover { background: #c0392b; color: white; }
+
+
+.card.dragging {
+  opacity:    0.4;
+  transform:  rotate(2deg) scale(1.03);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+
+
+.card-list.drag-over {
+  background:    #c8d8ea;
+  border:        2px dashed #2e75b6;
+  border-radius: 8px;
+}
+
+
+/* === Add Card Form === */
+.add-card-form {
+  display:        flex;
+  flex-direction: column;
+  gap:            0.5rem;
+}
+
+
+.add-card-form textarea {
+  width:        100%;
+  border:       1px solid #c4cdd8;
+  border-radius: 6px;
+  padding:      0.5rem;
+  font-family:  inherit;
+  font-size:    0.88rem;
+  resize:       vertical;
+}
+.add-card-form textarea:focus { outline: 2px solid #2e75b6; border-color: transparent; }
+
+
+.btn-add {
+  background:    #2e75b6;
+  color:         white;
+  border:        none;
+  border-radius: 6px;
+  padding:       0.45rem 0.75rem;
+  font-size:     0.85rem;
+  font-weight:   700;
+  cursor:        pointer;
+  align-self:    flex-start;
+  transition:    background 0.15s;
+}
+.btn-add:hover { background: #1f5b9a; }
+
+
+/* === Responsive === */
+@media (max-width: 700px) {
+  .board { flex-direction: column; padding: 1rem; }
+  .column { flex: none; width: 100%; }
+}
+------------------------------
+
+
+
+
+🔄  ⭐ 🌳  🌸   ✅  📁 🚀  🎯  👉 🧠  💻  📃 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

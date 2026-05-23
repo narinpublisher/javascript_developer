@@ -1,0 +1,521 @@
+🎯 PART FOUR
+
+App 3 — Live Weather Dashboard
+
+
+🌳 5.2  Promises Explained
+
+You consume a Promise using .then(), .catch(), and .finally():
+-------------------------------
+// Imagine fetchWeather() returns a Promise
+fetchWeather('Tokyo')
+  .then(data => {
+    // Runs when the Promise is fulfilled
+    console.log(data.temperature);
+  })
+  .catch(error => {
+    // Runs when the Promise is rejected
+    console.log('Something went wrong:', error.message);
+  })
+  .finally(() => {
+    // Runs in both cases — fulfilled OR rejected
+    hideLoadingSpinner();
+  });
+-------------------------------
+
+
+🌸 Promise Chaining
+-------------------------------
+etch('https://example.com/weather-api')
+  .then(response => response.json())   // Step 1: parse the raw response
+  .then(data => displayWeather(data))  // Step 2: display the parsed data
+  .catch(error => showError(error));   // Catches any error from either step
+-------------------------------
+
+
+🌸 Error States
+-------------------------------
+fetch(url)
+  .then(response => {
+    if (!response.ok) {
+      // 404, 500, etc. — fetch() did NOT throw, we must
+      throw new Error(`HTTP error: ${response.status}`);
+    }
+    return response.json();
+  })
+  .then(data => displayWeather(data))
+  .catch(error => showError(error.message));
+-------------------------------
+
+
+
+🌳5.3  async/await Syntax
+
+🌸 Converting Promise Chains to async/await
+-------------------------------
+// Promise chain version
+function loadWeather(city) {
+  fetch(buildUrl(city))
+    .then(response => response.json())
+    .then(data => displayWeather(data))
+    .catch(error => showError(error.message));
+}
+ 
+// async/await version — same behavior, easier to read
+async function loadWeather(city) {
+  const response = await fetch(buildUrl(city));
+  const data     = await response.json();
+  displayWeather(data);
+}
+-------------------------------
+
+
+🌸 Error Handling with try/catch
+-------------------------------
+async function loadWeather(city) {
+  try {
+    const response = await fetch(buildUrl(city));
+    if (!response.ok) {
+      throw new Error(`City not found (${response.status})`);
+    }
+    const data = await response.json();
+    displayWeather(data);
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    hideSpinner();
+  }
+}
+-------------------------------
+
+
+🌳 5.4  The Fetch API
+
+
+🌸 GET Requests
+-------------------------------
+const response = await fetch('https://api.example.com/data');
+-------------------------------
+
+To get a usable JavaScript object, you call response.json():
+-------------------------------
+const response = await fetch('https://api.example.com/data');
+const data     = await response.json();
+console.log(data); // A plain JavaScript object
+-------------------------------
+
+🌸 Building a URL with Parameters
+------------------------------
+RL looks like this:
+// Base URL structure for OpenWeatherMap Current Weather
+// https://api.openweathermap.org/data/2.5/weather?q=CITY&appid=APIKEY&units=imperial
+ 
+// In JavaScript, build it cleanly with a template literal:
+function buildUrl(city) {
+  const API_KEY = 'your_key_here';
+  const BASE    = 'https://api.openweathermap.org/data/2.5/weather';
+  return `${BASE}?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=imperial`;
+}
+------------------------------
+
+
+🌳 5.5  Choosing a Free Weather API
+
+
+🌸 API Key Management
+------------------------------
+// ⚠ Replace with your actual OpenWeatherMap API key
+// Do not share this file publicly on GitHub while the key is in it
+const API_KEY = 'paste_your_key_here';
+------------------------------
+
+
+🌳 5.6  Parsing & Displaying JSON
+
+📁 Folder Structure
+
+weather-dashboard/
+  ├── index.html
+  ├── style.css
+  └── app.js
+
+
+📃 index.html
+------------------------------
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-wrapper">
+    <div class="search-bar">
+      <input type="text" id="city-input" placeholder="Search city..." />
+      <button id="search-btn">Search</button>
+    </div>
+ 
+    <div id="spinner" class="spinner hidden"></div>
+    <p id="error-msg" class="error hidden"></p>
+ 
+    <div id="weather-card" class="weather-card hidden">
+      <h1 id="city-name"></h1>
+      <p id="country-name" class="country"></p>
+      <div class="temp-row">
+        <span id="temp-value" class="temperature"></span>
+        <img id="weather-icon" src="" alt="" />
+      </div>
+      <p id="description" class="description"></p>
+      <div class="details-grid">
+        <div class="detail-item">
+          <span class="detail-label">Humidity</span>
+          <span id="humidity" class="detail-value"></span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Wind</span>
+          <span id="wind" class="detail-value"></span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Feels Like</span>
+          <span id="feels-like" class="detail-value"></span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Visibility</span>
+          <span id="visibility" class="detail-value"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
+------------------------------
+
+
+🌸 Destructuring the API Response
+
+Destructuring the API Response
+Here is a condensed sample of what the OpenWeatherMap API returns for a successful request. 
+------------------------------
+{
+  "name": "Tokyo",
+  "sys": { "country": "JP" },
+  "main": {
+    "temp":       72.5,
+    "feels_like": 70.1,
+    "humidity":   65
+  },
+  "weather": [
+    { "description": "clear sky", "icon": "01d" }
+  ],
+  "wind":       { "speed": 8.2 },
+  "visibility": 10000
+}
+
+We extract what we need using destructuring:
+const {
+  name,
+  sys:     { country },
+  main:    { temp, feels_like, humidity },
+  weather: [{ description, icon }],  // array with one item
+  wind:    { speed },
+  visibility
+} = data;
+------------------------------
+
+
+🌳 5.7  Loading States & Error Handling
+
+📃 The Full app.js
+------------------------------
+const API_KEY = 'paste_your_key_here';
+const BASE_URL = 'https://api.openweathermap.org/data/2.5/weather';
+ 
+// === Element References ===
+const cityInput   = document.querySelector('#city-input');
+const searchBtn   = document.querySelector('#search-btn');
+const spinner     = document.querySelector('#spinner');
+const errorMsg    = document.querySelector('#error-msg');
+const weatherCard = document.querySelector('#weather-card');
+ 
+const cityNameEl  = document.querySelector('#city-name');
+const countryEl   = document.querySelector('#country-name');
+const tempEl      = document.querySelector('#temp-value');
+const iconEl      = document.querySelector('#weather-icon');
+const descEl      = document.querySelector('#description');
+const humidityEl  = document.querySelector('#humidity');
+const windEl      = document.querySelector('#wind');
+const feelsEl     = document.querySelector('#feels-like');
+const visEl       = document.querySelector('#visibility');
+ 
+// === Event Listeners ===
+searchBtn.addEventListener('click', handleSearch);
+cityInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') handleSearch();
+});
+ 
+// === Search Handler ===
+function handleSearch() {
+  const city = cityInput.value.trim();
+  if (!city) return;
+  loadWeather(city);
+}
+ 
+// === Main Fetch Function ===
+async function loadWeather(city) {
+  showSpinner();
+ 
+  try {
+    const url      = `${BASE_URL}?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=imperial`;
+    const response = await fetch(url);
+ 
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new Error('City not found. Check the spelling and try again.');
+      }
+      throw new Error(`Unexpected error: ${response.status}`);
+    }
+ 
+    const data = await response.json();
+    displayWeather(data);
+ 
+  } catch (error) {
+    showError(error.message);
+  }
+}
+ 
+// === Display Weather ===
+function displayWeather(data) {
+  const {
+    name,
+    sys:     { country },
+    main:    { temp, feels_like, humidity },
+    weather: [{ description, icon }],
+    wind:    { speed },
+    visibility
+  } = data;
+ 
+  cityNameEl.textContent  = name;
+  countryEl.textContent   = country;
+  tempEl.textContent      = `${Math.round(temp)}°F`;
+  iconEl.src              = `https://openweathermap.org/img/wn/${icon}@2x.png`;
+  iconEl.alt              = description;
+  descEl.textContent      = description;
+  humidityEl.textContent  = `${humidity}%`;
+  windEl.textContent      = `${speed} mph`;
+  feelsEl.textContent     = `${Math.round(feels_like)}°F`;
+  visEl.textContent       = `${(visibility / 1609).toFixed(1)} mi`;
+ 
+  setBackground(description);
+  showCard();
+}
+ 
+// === UI State Helpers ===
+function showSpinner() {
+  spinner.classList.remove('hidden');
+  weatherCard.classList.add('hidden');
+  errorMsg.classList.add('hidden');
+}
+ 
+function showCard() {
+  spinner.classList.add('hidden');
+  weatherCard.classList.remove('hidden');
+}
+ 
+function showError(message) {
+  spinner.classList.add('hidden');
+  errorMsg.textContent = message;
+  errorMsg.classList.remove('hidden');
+}
+------------------------------
+
+
+🌸 The Spinner UI
+
+The loading spinner is pure CSS. Add this to style.css along with the rest of the styles later — for now, just note how it works:
+------------------------------
+.spinner {
+  width:  40px;
+  height: 40px;
+  border: 4px solid rgba(255, 255, 255, 0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 2rem auto;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.hidden { display: none; }
+------------------------------
+
+
+
+🌳 5.8  Search & Location Features
+
+
+🌸 The Enter Key Shortcut
+------------------------------
+cityInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') handleSearch();
+});
+------------------------------
+
+
+🌸 Dynamic Background with setBackground()
+
+The API description field contains strings like "clear sky", "heavy rain", "broken clouds", and "snow". We can use these to set a background gradient on the page body that changes with the weather:
+------------------------------
+function setBackground(description) {
+  const desc = description.toLowerCase();
+  let   gradient;
+ 
+  if (desc.includes('clear')) {
+    gradient = 'linear-gradient(135deg, #1a6bbf, #87ceeb)';  // clear blue
+  } else if (desc.includes('cloud') || desc.includes('overcast')) {
+    gradient = 'linear-gradient(135deg, #5f6d7e, #b0bec5)';  // grey
+  } else if (desc.includes('rain') || desc.includes('drizzle')) {
+    gradient = 'linear-gradient(135deg, #2c3e50, #4d6a8a)';  // dark blue
+  } else if (desc.includes('snow')) {
+    gradient = 'linear-gradient(135deg, #c9d6e3, #f0f4f8)';  // light grey-blue
+  } else if (desc.includes('thunder') || desc.includes('storm')) {
+    gradient = 'linear-gradient(135deg, #1c1c2e, #4a4a6a)';  // dark purple
+  } else if (desc.includes('fog') || desc.includes('mist') || desc.includes('haze')) {
+    gradient = 'linear-gradient(135deg, #8c9da8, #c5cdd5)';  // muted grey
+  } else {
+    gradient = 'linear-gradient(135deg, #1f3864, #2e75b6)';  // default blue
+  }
+ 
+  document.body.style.background = gradient;
+}
+------------------------------
+
+
+🌸 The Complete CSS
+------------------------------
+/* === Reset & Base === */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  min-height:  100vh;
+  display:     flex;
+  align-items: center;
+  justify-content: center;
+  background:  linear-gradient(135deg, #1f3864, #2e75b6);
+  transition:  background 0.8s ease;
+  padding:     2rem 1rem;
+}
+ 
+.app-wrapper { width: 100%; max-width: 480px; }
+ 
+/* === Search Bar === */
+.search-bar {
+  display:       flex;
+  gap:           0.5rem;
+  margin-bottom: 1.5rem;
+}
+ 
+.search-bar input {
+  flex:          1;
+  padding:       0.75rem 1rem;
+  border:        2px solid rgba(255,255,255,0.4);
+  border-radius: 10px;
+  background:    rgba(255,255,255,0.15);
+  color:         white;
+  font-size:     1rem;
+  outline:       none;
+  transition:    border-color 0.2s;
+}
+.search-bar input::placeholder { color: rgba(255,255,255,0.6); }
+.search-bar input:focus        { border-color: white; }
+ 
+.search-bar button {
+  padding:       0.75rem 1.25rem;
+  background:    white;
+  color:         #1f3864;
+  border:        none;
+  border-radius: 10px;
+  font-weight:   700;
+  font-size:     0.95rem;
+  cursor:        pointer;
+  transition:    opacity 0.2s;
+}
+.search-bar button:hover { opacity: 0.85; }
+ 
+/* === Spinner === */
+.spinner {
+  width: 40px; height: 40px;
+  border: 4px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 2rem auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.hidden { display: none; }
+ 
+/* === Error Message === */
+.error {
+  color:      #ffe0e0;
+  text-align: center;
+  font-size:  0.95rem;
+  padding:    1rem;
+  background: rgba(192,57,43,0.3);
+  border-radius: 8px;
+}
+ 
+/* === Weather Card === */
+.weather-card {
+  background:    rgba(255,255,255,0.15);
+  backdrop-filter: blur(12px);
+  border:        1px solid rgba(255,255,255,0.25);
+  border-radius: 20px;
+  padding:       2rem;
+  color:         white;
+  text-align:    center;
+}
+ 
+.weather-card h1  { font-size: 2.2rem; font-weight: 700; }
+.country          { font-size: 1rem; opacity: 0.75; margin-bottom: 1rem; }
+ 
+.temp-row {
+  display:     flex;
+  align-items: center;
+  justify-content: center;
+  gap:         0.5rem;
+  margin:      0.5rem 0;
+}
+ 
+.temperature { font-size: 4rem; font-weight: 300; line-height: 1; }
+#weather-icon { width: 80px; height: 80px; }
+.description  { text-transform: capitalize; opacity: 0.85; margin-bottom: 1.5rem; }
+ 
+/* === Details Grid === */
+.details-grid {
+  display:               grid;
+  grid-template-columns: 1fr 1fr;
+  gap:                   0.75rem;
+  margin-top:            1rem;
+}
+ 
+.detail-item {
+  background:    rgba(255,255,255,0.1);
+  border-radius: 12px;
+  padding:       0.75rem;
+  display:       flex;
+  flex-direction: column;
+  gap:           0.2rem;
+}
+.detail-label { font-size: 0.75rem; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.05em; }
+.detail-value { font-size: 1.1rem; font-weight: 600; }
+ 
+/* === Responsive === */
+@media (max-width: 400px) {
+  .temperature { font-size: 3rem; }
+  .weather-card { padding: 1.5rem; }
+}
+------------------------------
+

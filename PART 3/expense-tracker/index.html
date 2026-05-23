@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <h1>Expense Tracker</h1>
+ 
+    <!-- Total Display -->
+    <div class="total-bar">
+      <span>Total Spending</span>
+      <span id="grand-total">$0.00</span>
+    </div>
+ 
+    <!-- Add Expense Form -->
+    <div class="add-form">
+      <input type="text"   id="desc-input"   placeholder="Description" />
+      <input type="number" id="amount-input" placeholder="Amount"      min="0" />
+      <select id="category-select">
+        <option value="food">Food</option>
+        <option value="transport">Transport</option>
+        <option value="utilities">Utilities</option>
+        <option value="other">Other</option>
+      </select>
+      <button id="add-btn">Add</button>
+    </div>
+    <p id="form-error" class="error"></p>
+ 
+    <!-- Filter -->
+    <div class="filter-bar">
+      <label for="filter-select">Show:</label>
+      <select id="filter-select">
+        <option value="all">All Categories</option>
+        <option value="food">Food</option>
+        <option value="transport">Transport</option>
+        <option value="utilities">Utilities</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+ 
+    <!-- Expense List -->
+    <ul id="expense-list"></ul>
+ 
+    <!-- Category Breakdown -->
+    <div id="breakdown" class="breakdown"></div>
+  </div>
+ 
+  <script src="app.js"></script>
+</body>
+</html>

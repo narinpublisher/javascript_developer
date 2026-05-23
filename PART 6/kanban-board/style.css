@@ -1,0 +1,152 @@
+/* === Reset & Base === */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+
+body {
+  font-family:  'Segoe UI', Arial, sans-serif;
+  background:   #eef2f7;
+  color:        #1a1a2e;
+  min-height:   100vh;
+}
+
+
+.app-header {
+  background:  #1f3864;
+  color:       white;
+  padding:     1rem 2rem;
+  font-size:   1.2rem;
+  font-weight: 700;
+}
+
+.board {
+  display:   flex;
+  gap:       1.5rem;
+  padding:   2rem;
+  align-items: flex-start;
+  min-height: calc(100vh - 56px);
+}
+
+.column {
+  flex:          1;
+  background:    #dde3ec;
+  border-radius: 12px;
+  padding:       1rem;
+  min-width:     0;           /* prevents flex overflow on long text */
+}
+
+
+.column-header {
+  display:         flex;
+  justify-content: space-between;
+  align-items:     center;
+  margin-bottom:   1rem;
+}
+
+.column-title { font-weight: 700; font-size: 0.95rem; text-transform: uppercase;
+                letter-spacing: 0.05em; color: #1f3864; }
+
+.card-count {
+  background:    #1f3864;
+  color:         white;
+  border-radius: 99px;
+  padding:       0.1rem 0.5rem;
+  font-size:     0.78rem;
+  font-weight:   700;
+}
+
+.card-list {
+  min-height:    80px;
+  display:       flex;
+  flex-direction: column;
+  gap:           0.75rem;
+  margin-bottom: 1rem;
+}
+
+
+
+/* === Cards === */
+.card {
+  background:    white;
+  border-radius: 8px;
+  padding:       0.75rem;
+  box-shadow:    0 1px 4px rgba(0,0,0,0.10);
+  cursor:        grab;
+  position:      relative;
+  transition:    transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+}
+.card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+
+
+.card-text { font-size: 0.9rem; line-height: 1.5; padding-right: 1.5rem; }
+
+
+.btn-delete {
+  position:   absolute;
+  top:        0.4rem;
+  right:      0.4rem;
+  background: none;
+  border:     none;
+  color:      #aaa;
+  font-size:  1rem;
+  cursor:     pointer;
+  line-height: 1;
+  padding:    0.1rem 0.3rem;
+  border-radius: 4px;
+}
+.btn-delete:hover { background: #c0392b; color: white; }
+
+
+.card.dragging {
+  opacity:    0.4;
+  transform:  rotate(2deg) scale(1.03);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+
+
+.card-list.drag-over {
+  background:    #c8d8ea;
+  border:        2px dashed #2e75b6;
+  border-radius: 8px;
+}
+
+
+/* === Add Card Form === */
+.add-card-form {
+  display:        flex;
+  flex-direction: column;
+  gap:            0.5rem;
+}
+
+
+.add-card-form textarea {
+  width:        100%;
+  border:       1px solid #c4cdd8;
+  border-radius: 6px;
+  padding:      0.5rem;
+  font-family:  inherit;
+  font-size:    0.88rem;
+  resize:       vertical;
+}
+.add-card-form textarea:focus { outline: 2px solid #2e75b6; border-color: transparent; }
+
+
+.btn-add {
+  background:    #2e75b6;
+  color:         white;
+  border:        none;
+  border-radius: 6px;
+  padding:       0.45rem 0.75rem;
+  font-size:     0.85rem;
+  font-weight:   700;
+  cursor:        pointer;
+  align-self:    flex-start;
+  transition:    background 0.15s;
+}
+.btn-add:hover { background: #1f5b9a; }
+
+
+/* === Responsive === */
+@media (max-width: 700px) {
+  .board { flex-direction: column; padding: 1rem; }
+  .column { flex: none; width: 100%; }
+}

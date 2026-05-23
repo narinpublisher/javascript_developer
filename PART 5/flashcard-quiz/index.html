@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JavaScript Flashcard Quiz</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+
+
+    <!-- Header -->
+    <div class="header">
+      <h1>JS Flashcard Quiz</h1>
+      <div class="score-display">
+        <span>Score: <strong id="score-val">0</strong></span>
+        <span id="progress-label">Card 1 of 10</span>
+      </div>
+    </div>
+
+
+    <!-- Progress Bar -->
+    <div class="progress-bar-wrap">
+      <div id="progress-bar" class="progress-bar"></div>
+    </div>
+
+
+    <!-- Flashcard -->
+    <div class="card-scene">
+      <div id="card" class="card">
+        <div class="card-face card-front">
+          <p class="card-label">QUESTION</p>
+          <p id="question-text" class="card-text"></p>
+          <p class="card-hint">Click to reveal answer</p>
+        </div>
+        <div class="card-face card-back">
+          <p class="card-label">ANSWER</p>
+          <p id="answer-text" class="card-text"></p>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Answer Buttons -->
+    <div id="answer-btns" class="answer-btns hidden">
+      <button id="wrong-btn"   class="btn btn-wrong">Got It Wrong</button>
+      <button id="correct-btn" class="btn btn-correct">Got It Right</button>
+    </div>
+
+
+    <!-- Category Badge -->
+    <p id="category-badge" class="category-badge"></p>
+
+
+    <!-- Summary Screen -->
+    <div id="summary" class="summary hidden">
+      <h2>Quiz Complete!</h2>
+      <p id="summary-score" class="summary-score"></p>
+      <p id="summary-grade" class="summary-grade"></p>
+      <button id="restart-btn" class="btn btn-restart">Restart Quiz</button>
+    </div>
+
+
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

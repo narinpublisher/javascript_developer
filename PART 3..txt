@@ -1,0 +1,700 @@
+🎯 PART THREE
+
+App 2 — Dynamic Expense Tracker
+Pages 61–84
+
+
+
+🌳4.1  Project Overview
+
+🌸  Data Model Planning
+-----------------------------
+// What one expense looks like in our data
+{
+  id:          1,            // unique number, used for deletion
+  description: 'Lunch',      // what the user typed
+  amount:      18.50,        // a number, not a string
+  category:    'food',       // one of: food, transport, utilities, other
+}
+----------------------------
+
+
+🌸 Folder Structure
+
+expense-tracker/
+  ├── index.html
+  ├── style.css
+  └── app.js
+
+
+
+
+🌳 4.2  Modeling Data with Objects
+
+📃index.html
+----------------------------
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <h1>Expense Tracker</h1>
+ 
+    <!-- Total Display -->
+    <div class="total-bar">
+      <span>Total Spending</span>
+      <span id="grand-total">$0.00</span>
+    </div>
+ 
+    <!-- Add Expense Form -->
+    <div class="add-form">
+      <input type="text"   id="desc-input"   placeholder="Description" />
+      <input type="number" id="amount-input" placeholder="Amount"      min="0" />
+      <select id="category-select">
+        <option value="food">Food</option>
+        <option value="transport">Transport</option>
+        <option value="utilities">Utilities</option>
+        <option value="other">Other</option>
+      </select>
+      <button id="add-btn">Add</button>
+    </div>
+    <p id="form-error" class="error"></p>
+ 
+    <!-- Filter -->
+    <div class="filter-bar">
+      <label for="filter-select">Show:</label>
+      <select id="filter-select">
+        <option value="all">All Categories</option>
+        <option value="food">Food</option>
+        <option value="transport">Transport</option>
+        <option value="utilities">Utilities</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+ 
+    <!-- Expense List -->
+    <ul id="expense-list"></ul>
+ 
+    <!-- Category Breakdown -->
+    <div id="breakdown" class="breakdown"></div>
+  </div>
+ 
+  <script src="app.js"></script>
+</body>
+</html>
+----------------------------
+
+
+🌸 The Expense Object Schema
+----------------------------
+ter for generating IDs, and the initial set of element references.
+// === Data ===
+let expenses = [];   // All expense objects live here
+let nextId  = 1;    // Increments with every new expense
+ 
+// Current filter — 'all' means show everything
+let currentFilter = 'all';
+ 
+// === Element References ===
+const descInput      = document.querySelector('#desc-input');
+const amountInput    = document.querySelector('#amount-input');
+const categorySelect = document.querySelector('#category-select');
+const addBtn         = document.querySelector('#add-btn');
+const filterSelect   = document.querySelector('#filter-select');
+const expenseList    = document.querySelector('#expense-list');
+const grandTotalEl   = document.querySelector('#grand-total');
+const formError      = document.querySelector('#form-error');
+const breakdownEl    = document.querySelector('#breakdown');
+----------------------------
+
+
+🌸 Unique ID Generation
+----------------------------
+// When adding expense number 3:
+const newExpense = {
+  id:          nextId,       // 3
+  description: 'Taxi',
+  amount:      12.00,
+  category:    'transport',
+};
+nextId++;                    // Now nextId is 4, ready for the next expense
+----------------------------
+
+
+🌳 4.3  Managing an Array of Entries
+
+🌸 Adding a New Expense
+----------------------------
+addBtn.addEventListener('click', addExpense);
+ 
+function addExpense() {
+  const description = descInput.value.trim();
+  const amount      = parseFloat(amountInput.value);
+  const category    = categorySelect.value;
+ 
+  // Validate
+  if (!description) {
+    formError.textContent = 'Please enter a description.';
+    return;
+  }
+  if (isNaN(amount) || amount <= 0) {
+    formError.textContent = 'Please enter a valid amount greater than zero.';
+    return;
+  }
+ 
+  formError.textContent = '';
+ 
+  // Build the new expense object
+  const newExpense = {
+    id: nextId,
+    description,    // shorthand for description: description
+    amount,         // shorthand for amount: amount
+    category,       // shorthand for category: category
+  };
+ 
+  nextId++;
+  expenses.push(newExpense);
+ 
+  // Clear the form
+  descInput.value   = '';
+  amountInput.value = '';
+  descInput.focus(); // Return focus to description field for fast entry
+ 
+  render(); // Re-draw the entire list
+}
+----------------------------
+
+🌸 Removing an Expense with filter()
+----------------------------
+function deleteExpense(id) {
+  // Keep every expense whose id does NOT match the one to delete
+  expenses = expenses.filter(expense => expense.id !== id);
+  render();
+}
+----------------------------
+
+----------------------------
+// What happens step by step when we delete id 2:
+// expenses before: [{id:1,...}, {id:2,...}, {id:3,...}]
+//
+// filter runs the callback for each item:
+//   id:1 !== 2  → true  → keep
+//   id:2 !== 2  → false → discard
+//   id:3 !== 2  → true  → keep
+//
+// expenses after:  [{id:1,...}, {id:3,...}]
+----------------------------
+
+
+🌸 Filtering by Category with filter()
+----------------------------
+filterSelect.addEventListener('change', () => {
+  currentFilter = filterSelect.value; // 'all', 'food', 'transport', etc.
+  render();
+});
+ 
+// Inside render(), we get the display list like this:
+const displayList = currentFilter === 'all'
+  ? expenses
+  : expenses.filter(e => e.category === currentFilter);
+----------------------------
+
+
+🌳 4.4  Rendering Lists Dynamically
+
+🌸 The render() Function
+----------------------------
+function render() {
+  // Step 1: Get the list to display (full or filtered)
+  const displayList = currentFilter === 'all'
+    ? expenses
+    : expenses.filter(e => e.category === currentFilter);
+ 
+  // Step 2: Clear the existing list
+  expenseList.innerHTML = '';
+ 
+  // Step 3: Handle the empty state
+  if (displayList.length === 0) {
+    expenseList.innerHTML =
+      '<li class="empty-state">No expenses yet. Add one above.</li>';
+    updateTotal();
+    updateBreakdown();
+    return;
+  }
+ 
+  // Step 4: Build and append one <li> per expense (newest first)
+  const reversed = [...displayList].reverse();
+  reversed.forEach(expense => {
+    const li = createExpenseItem(expense);
+    expenseList.appendChild(li);
+  });
+ 
+  // Step 5: Update the totals and breakdown
+  updateTotal();
+  updateBreakdown();
+}
+----------------------------
+
+
+🌸 Creating Expense Elements with createElement
+----------------------------
+function createExpenseItem(expense) {
+  const li = document.createElement('li');
+  li.classList.add('expense-item');
+  li.dataset.id = expense.id; // Store ID on the element for delegation
+ 
+  li.innerHTML = `
+    <div class="expense-info">
+      <span class="expense-desc">${expense.description}</span>
+      <span class="expense-cat tag tag-${expense.category}">${expense.category}</span>
+    </div>
+    <div class="expense-right">
+      <span class="expense-amount">$${expense.amount.toFixed(2)}</span>
+      <button class="delete-btn" data-id="${expense.id}">&#128465;</button>
+    </div>
+  `;
+ 
+  return li;
+}
+----------------------------
+
+
+🌳 4.5  Calculating Totals with reduce()
+
+🌸 Step-by-Step reduce() Breakdown
+----------------------------
+function updateTotal() {
+  const total = expenses.reduce((sum, expense) => {
+    return sum + expense.amount;
+  }, 0);
+ 
+  grandTotalEl.textContent = `$${total.toFixed(2)}`;
+}
+----------------------------
+Let’s trace through this with a real example. Assume expenses contains three items:
+----------------------------
+expenses = [
+  { id: 1, description: 'Lunch',   amount: 18.50, category: 'food'      },
+  { id: 2, description: 'Taxi',    amount: 12.00, category: 'transport' },
+  { id: 3, description: 'Netflix', amount: 15.99, category: 'utilities' },
+];
+ 
+// reduce() walks through like this:
+// Pass 1: sum = 0,     expense.amount = 18.50  → return 18.50
+// Pass 2: sum = 18.50, expense.amount = 12.00  → return 30.50
+// Pass 3: sum = 30.50, expense.amount = 15.99  → return 46.49
+// Final result: 46.49
+----------------------------
+
+
+
+🌳 4.6  Deleting & Filtering Entries
+
+🌸 Event Delegation
+----------------------------
+// ONE listener on the parent list, not one per button
+expenseList.addEventListener('click', (event) => {
+  // Check if the clicked element is a delete button
+  if (event.target.classList.contains('delete-btn')) {
+    // Read the expense ID from the data attribute
+    const id = parseInt(event.target.dataset.id);
+    deleteExpense(id);
+  }
+});
+----------------------------
+
+
+🌸 The Re-Render Pattern in Action
+----------------------------
+// 1. User clicks the trash icon on expense id:2
+// 2. Click bubbles up to expenseList
+// 3. Listener detects delete-btn class → reads data-id = '2'
+// 4. parseInt('2') → 2
+// 5. deleteExpense(2) is called
+// 6. expenses = expenses.filter(e => e.id !== 2)
+//    expenses is now a new array without the item with id 2
+// 7. render() is called
+// 8. expenseList.innerHTML = '' (wipes the DOM list)
+// 9. A new <li> is created and appended for every remaining expense
+// 10. updateTotal() recalculates from the new expenses array
+// 11. updateBreakdown() redraws the category bars
+----------------------------
+
+
+🌳 4.7  Category Breakdown Display
+
+🌸 The Group-By Pattern
+----------------------------
+function getBreakdown() {
+  // Start with an object where each category has amount 0
+  const initial = { food: 0, transport: 0, utilities: 0, other: 0 };
+ 
+  return expenses.reduce((groups, expense) => {
+    groups[expense.category] += expense.amount;
+    return groups;
+  }, initial);
+}
+----------------------------
+
+
+----------------------------
+// Example result from getBreakdown():
+{
+  food:      34.50,
+  transport: 12.00,
+  utilities: 15.99,
+  other:     0.00,
+}
+----------------------------
+
+
+🌸 Percentage Bars in CSS
+----------------------------
+function updateBreakdown() {
+  if (expenses.length === 0) {
+    breakdownEl.innerHTML = '';
+    return;
+  }
+ 
+  const breakdown  = getBreakdown();
+  const grandTotal = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const categories = ['food', 'transport', 'utilities', 'other'];
+ 
+  breakdownEl.innerHTML = categories
+    .filter(cat => breakdown[cat] > 0)  // hide categories with no spend
+    .map(cat => {
+      const pct = ((breakdown[cat] / grandTotal) * 100).toFixed(1);
+      return `
+        <div class="breakdown-row">
+          <span class="bd-label">${cat}</span>
+          <div class="bd-bar-wrap">
+            <div class="bd-bar bd-bar-${cat}" style="width:${pct}%"></div>
+          </div>
+          <span class="bd-amount">$${breakdown[cat].toFixed(2)}</span>
+          <span class="bd-pct">${pct}%</span>
+        </div>
+      `;
+    })
+    .join('');
+}
+----------------------------
+
+
+🌸 The Complete CSS
+
+📃 style.css
+----------------------------
+/* === Reset & Base === */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #f0f4f8;
+  color: #1a1a2e;
+  padding: 2rem 1rem;
+  display: flex;
+  justify-content: center;
+}
+ 
+.app-container { width: 100%; max-width: 640px; }
+h1 { font-size: 1.8rem; color: #1f3864; margin-bottom: 1.5rem; }
+ 
+/* === Total Bar === */
+.total-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1f3864;
+  color: white;
+  padding: 1rem 1.25rem;
+  border-radius: 10px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 1.25rem;
+}
+ 
+/* === Add Form === */
+.add-form {
+  display: grid;
+  grid-template-columns: 1fr 120px 140px auto;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+}
+ 
+input, select {
+  padding: 0.6rem 0.8rem;
+  border: 2px solid #dde3ec;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+input:focus, select:focus { border-color: #2e75b6; }
+ 
+button#add-btn {
+  background: #2e75b6;
+  color: white;
+  border: none;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+button#add-btn:hover { background: #1f5ea8; }
+ 
+.error { color: #c0392b; font-size: 0.82rem; min-height: 1.2em; margin-bottom: 0.6rem; }
+ 
+/* === Filter Bar === */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+.filter-bar select { width: 180px; }
+ 
+/* === Expense List === */
+#expense-list { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+ 
+.expense-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.expense-item:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+ 
+.expense-info { display: flex; flex-direction: column; gap: 0.25rem; }
+.expense-desc { font-weight: 600; font-size: 0.97rem; }
+ 
+.tag {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tag-food       { background: #d4edda; color: #155724; }
+.tag-transport  { background: #cce5ff; color: #004085; }
+.tag-utilities  { background: #fff3cd; color: #856404; }
+.tag-other      { background: #e2e3e5; color: #383d41; }
+ 
+.expense-right { display: flex; align-items: center; gap: 1rem; }
+.expense-amount { font-weight: 700; font-size: 1rem; color: #1f3864; }
+ 
+.delete-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.1rem;
+  opacity: 0.4;
+  transition: opacity 0.2s;
+  padding: 0;
+}
+.delete-btn:hover { opacity: 1; }
+.empty-state { color: #888; font-style: italic; padding: 1rem 0; text-align: center; }
+ 
+/* === Category Breakdown === */
+.breakdown { margin-top: 2rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.breakdown-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 80px 50px;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.88rem;
+}
+.bd-label { font-weight: 600; text-transform: capitalize; }
+.bd-bar-wrap { background: #eee; border-radius: 99px; height: 8px; overflow: hidden; }
+.bd-bar { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+.bd-bar-food      { background: #28a745; }
+.bd-bar-transport { background: #007bff; }
+.bd-bar-utilities { background: #ffc107; }
+.bd-bar-other     { background: #6c757d; }
+.bd-amount { text-align: right; font-weight: 600; }
+.bd-pct    { color: #888; text-align: right; }
+ 
+/* === Responsive === */
+@media (max-width: 540px) {
+  .add-form { grid-template-columns: 1fr 1fr; }
+  .add-form button { grid-column: 1 / -1; }
+  .breakdown-row { grid-template-columns: 80px 1fr 70px; }
+  .bd-pct { display: none; }
+}
+----------------------------
+
+
+🌸 The Complete app.js
+
+📃 app.js
+----------------------------
+// === Data ===
+let expenses      = [];
+let nextId        = 1;
+let currentFilter = 'all';
+ 
+// === Element References ===
+const descInput      = document.querySelector('#desc-input');
+const amountInput    = document.querySelector('#amount-input');
+const categorySelect = document.querySelector('#category-select');
+const addBtn         = document.querySelector('#add-btn');
+const filterSelect   = document.querySelector('#filter-select');
+const expenseList    = document.querySelector('#expense-list');
+const grandTotalEl   = document.querySelector('#grand-total');
+const formError      = document.querySelector('#form-error');
+const breakdownEl    = document.querySelector('#breakdown');
+ 
+// === Event Listeners ===
+addBtn.addEventListener('click', addExpense);
+filterSelect.addEventListener('change', () => {
+  currentFilter = filterSelect.value;
+  render();
+});
+expenseList.addEventListener('click', (event) => {
+  if (event.target.classList.contains('delete-btn')) {
+    const id = parseInt(event.target.dataset.id);
+    deleteExpense(id);
+  }
+});
+ 
+// === Add Expense ===
+function addExpense() {
+  const description = descInput.value.trim();
+  const amount      = parseFloat(amountInput.value);
+  const category    = categorySelect.value;
+ 
+  if (!description) {
+    formError.textContent = 'Please enter a description.';
+    return;
+  }
+  if (isNaN(amount) || amount <= 0) {
+    formError.textContent = 'Please enter a valid amount greater than zero.';
+    return;
+  }
+  formError.textContent = '';
+ 
+  expenses.push({ id: nextId, description, amount, category });
+  nextId++;
+  descInput.value = '';
+  amountInput.value = '';
+  descInput.focus();
+  render();
+}
+ 
+// === Delete Expense ===
+function deleteExpense(id) {
+  expenses = expenses.filter(expense => expense.id !== id);
+  render();
+}
+ 
+// === Render ===
+function render() {
+  const displayList = currentFilter === 'all'
+    ? expenses
+    : expenses.filter(e => e.category === currentFilter);
+ 
+  expenseList.innerHTML = '';
+ 
+  if (displayList.length === 0) {
+    expenseList.innerHTML = '<li class="empty-state">No expenses yet. Add one above.</li>';
+    updateTotal();
+    updateBreakdown();
+    return;
+  }
+ 
+  [...displayList].reverse().forEach(expense => {
+    expenseList.appendChild(createExpenseItem(expense));
+  });
+ 
+  updateTotal();
+  updateBreakdown();
+}
+ 
+// === Create One Expense List Item ===
+function createExpenseItem(expense) {
+  const li = document.createElement('li');
+  li.classList.add('expense-item');
+  li.innerHTML = `
+    <div class="expense-info">
+      <span class="expense-desc">${expense.description}</span>
+      <span class="expense-cat tag tag-${expense.category}">${expense.category}</span>
+    </div>
+    <div class="expense-right">
+      <span class="expense-amount">$${expense.amount.toFixed(2)}</span>
+      <button class="delete-btn" data-id="${expense.id}">&#128465;</button>
+    </div>
+  `;
+  return li;
+}
+ 
+// === Update Grand Total ===
+function updateTotal() {
+  const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+  grandTotalEl.textContent = `$${total.toFixed(2)}`;
+}
+ 
+// === Category Breakdown ===
+function getBreakdown() {
+  const initial = { food: 0, transport: 0, utilities: 0, other: 0 };
+  return expenses.reduce((groups, e) => {
+    groups[e.category] += e.amount;
+    return groups;
+  }, initial);
+}
+ 
+function updateBreakdown() {
+  if (expenses.length === 0) { breakdownEl.innerHTML = ''; return; }
+ 
+  const breakdown  = getBreakdown();
+  const grandTotal = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const categories = ['food', 'transport', 'utilities', 'other'];
+ 
+  breakdownEl.innerHTML = categories
+    .filter(cat => breakdown[cat] > 0)
+    .map(cat => {
+      const pct = ((breakdown[cat] / grandTotal) * 100).toFixed(1);
+      return `
+        <div class="breakdown-row">
+          <span class="bd-label">${cat}</span>
+          <div class="bd-bar-wrap">
+            <div class="bd-bar bd-bar-${cat}" style="width:${pct}%"></div>
+          </div>
+          <span class="bd-amount">$${breakdown[cat].toFixed(2)}</span>
+          <span class="bd-pct">${pct}%</span>
+        </div>
+      `;
+    })
+    .join('');
+}
+ 
+// === Initial Render ===
+render();
+----------------------------
+
+
+
+
+
+
+
+
+
+
+
+

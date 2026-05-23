@@ -1,0 +1,113 @@
+/* === Reset & Base === */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+ 
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #f0f4f8;
+  color: #1a1a2e;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100vh;
+  padding: 2rem 1rem;
+}
+ 
+/* === App Container === */
+.app-container {
+  width: 100%;
+  max-width: 720px;
+}
+ 
+h1 {
+  font-size: 1.8rem;
+  margin-bottom: 1.5rem;
+  color: #1f3864;
+}
+ 
+/* === Two-Column Layout === */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+ 
+/* === Input Panel === */
+.input-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+ 
+label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #555;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+ 
+input[type='number'] {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 2px solid #dde3ec;
+  border-radius: 8px;
+  font-size: 1rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+}
+ 
+input[type='number']:focus {
+  border-color: #2e75b6;
+  box-shadow: 0 0 0 3px rgba(46, 117, 182, 0.15);
+}
+ 
+/* === Error Message === */
+.error {
+  color: #c0392b;
+  font-size: 0.85rem;
+  min-height: 1.2em;
+}
+ 
+/* === Results Panel === */
+.result-card {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+}
+ 
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid #eef0f4;
+  font-size: 1rem;
+  transition: background 0.15s;
+}
+ 
+.result-row:last-child {
+  border-bottom: none;
+}
+ 
+.result-row.total {
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: #1f3864;
+}
+ 
+.result-row span:last-child {
+  font-weight: 600;
+  color: #2e75b6;
+}
+ 
+/* === Responsive: stack on mobile === */
+@media (max-width: 540px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}

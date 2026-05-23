@@ -1,0 +1,105 @@
+🎯 CONCLUSION
+
+Deploying Your Apps & Next Steps
+Pages 163–180
+
+
+
+🌳8.1  Preparing for Deployment
+
+🌸 File Structure Best Practices
+
+Every project should follow the same three-file pattern you used throughout this book:
+
+project-name/
+  ├── index.html   ← entry point; always named index.html
+  ├── style.css    ← all styles in one file
+  └── app.js       ← all JavaScript in one file
+
+
+🌸 Linking Assets Correctly
+--------------------------
+<!-- Correct: relative path -->
+<link rel="stylesheet" href="style.css">
+<script src="app.js"></script>
+
+<!-- Wrong: absolute path (breaks on deploy) -->
+<link rel="stylesheet" href="/Users/yourname/projects/tip-calc/style.css">
+--------------------------
+
+
+🌸 Step 1: Create a GitHub Account
+
+
+🌸 Step 2: Install Git
+--------------------------
+git --version
+# If installed, you will see something like: git version 2.43.0
+--------------------------
+
+
+🌸 Step 3: Create a Repository on GitHub
+
+
+🌸 Step 4: Push Your Code
+--------------------------
+# 1. Initialize a git repository in your project folder
+git init
+
+# 2. Stage all files for your first commit
+git add .
+
+# 3. Create the first commit
+git commit -m "Initial commit"
+
+# 4. Rename the default branch to main
+git branch -M main
+
+# 5. Connect your local repo to GitHub (paste your repo URL here)
+git remote add origin https://github.com/yourusername/tip-calculator.git
+
+# 6. Push your code to GitHub
+git push -u origin main
+--------------------------
+
+🌸 Step 5: Enable GitHub Pages
+
+
+
+🌸 Updating a Deployed Project
+--------------------------
+git add .
+git commit -m "Brief description of what changed"
+git push
+--------------------------
+
+
+🌳 8.4  Building Your Portfolio
+
+👉 README Tips
+
+Here is a minimal README template you can copy and adapt:
+--------------------------
+# Tip Calculator
+
+A live tip calculator that splits bills and calculates per-person costs.
+
+**Live demo:** https://yourusername.github.io/tip-calculator
+
+## Screenshot
+![Tip Calculator screenshot](assets/screenshot.png)
+
+## Built with
+- Vanilla JavaScript (no frameworks)
+- HTML5 / CSS3
+- Concepts: DOM manipulation, event handling, string-to-number conversion
+
+## Running locally
+```
+git clone https://github.com/yourusername/tip-calculator.git
+cd tip-calculator
+open index.html   # or use VS Code Live Server
+```
+--------------------------
+
+

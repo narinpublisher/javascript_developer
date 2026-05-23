@@ -1,0 +1,147 @@
+/* === Reset & Base === */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #f0f4f8;
+  color: #1a1a2e;
+  padding: 2rem 1rem;
+  display: flex;
+  justify-content: center;
+}
+ 
+.app-container { width: 100%; max-width: 640px; }
+h1 { font-size: 1.8rem; color: #1f3864; margin-bottom: 1.5rem; }
+ 
+/* === Total Bar === */
+.total-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1f3864;
+  color: white;
+  padding: 1rem 1.25rem;
+  border-radius: 10px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 1.25rem;
+} 
+/* === Add Form  === */
+.add-form {
+  display: grid;
+  grid-template-columns: 1fr 120px 140px auto;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+} 
+input, select {
+  padding: 0.6rem 0.8rem;
+  border: 2px solid #dde3ec;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+input:focus, select:focus { border-color: #2e75b6; }
+ 
+button#add-btn {
+  background: #2e75b6;
+  color: white;
+  border: none;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+} 
+button#add-btn:hover { background: #1f5ea8; }
+ 
+.error { color: #c0392b; font-size: 0.82rem; min-height: 1.2em; margin-bottom: 0.6rem; }
+ 
+/* === Filter Bar === */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+.filter-bar select { width: 180px; }
+ 
+/* === Expense List === */
+#expense-list { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+ 
+.expense-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.expense-item:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+ 
+.expense-info { display: flex; flex-direction: column; gap: 0.25rem; }
+.expense-desc { font-weight: 600; font-size: 0.97rem; }
+ 
+.tag {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tag-food       { background: #d4edda; color: #155724; }
+.tag-transport  { background: #cce5ff; color: #004085; }
+.tag-utilities  { background: #fff3cd; color: #856404; }
+.tag-other      { background: #e2e3e5; color: #383d41; }
+ 
+.expense-right { display: flex; align-items: center; gap: 1rem; }
+.expense-amount { font-weight: 700; font-size: 1rem; color: #1f3864; }
+ 
+.delete-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.1rem;
+  opacity: 0.4;
+  transition: opacity 0.2s;
+  padding: 0;
+}
+.delete-btn:hover { opacity: 1; }
+.empty-state { color: #888; font-style: italic; padding: 1rem 0; text-align: center; }
+ 
+/* === Category Breakdown === */
+.breakdown { margin-top: 2rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.breakdown-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 80px 50px;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.88rem;
+}
+
+.bd-label { font-weight: 600; text-transform: capitalize; }
+.bd-bar-wrap { background: #eee; border-radius: 99px; height: 8px; overflow: hidden; }
+.bd-bar { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+.bd-bar-food      { background: #28a745; }
+.bd-bar-transport { background: #007bff; }
+.bd-bar-utilities { background: #ffc107; }
+.bd-bar-other     { background: #6c757d; }
+.bd-amount { text-align: right; font-weight: 600; }
+.bd-pct    { color: #888; text-align: right; }
+ 
+ Responsive === */
+@media (max-width: 540px) {
+  .add-form { grid-template-columns: 1fr 1fr; }
+  .add-form button { grid-column: 1 / -1; }
+  .breakdown-row { grid-template-columns: 80px 1fr 70px; }
+  .bd-pct { display: none; }
+}

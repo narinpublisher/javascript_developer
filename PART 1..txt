@@ -1,0 +1,550 @@
+🚀 PART ONE
+
+Core Mechanics
+Just What You Need
+
+
+🌳 2.1  Variables & Scope
+
+
+🌸 let, const, and var — When and Why
+--------------------------
+// Use const when the value will never be reassigned
+const TAX_RATE = 0.08;
+const MAX_ITEMS = 100;
+
+
+// Use let when the value will change over time
+let score = 0;
+let userName = "Sarah";
+
+
+// Avoid var — it has confusing behavior we will explain shortly
+// var message = "hello"; // Don't do this
+-------------------------------
+
+
+🌸 What Happens If You Reassign a const?
+-------------------------------
+const score = 10;
+score = 20; // TypeError: Assignment to constant variable.
+-------------------------------
+
+
+🌸 Block Scope — Where Variables Live
+-----------------------------
+if (true) {
+  let message = "Inside the block";
+  console.log(message); // "Inside the block" — works fine
+}
+
+
+console.log(message); // ReferenceError: message is not defined
+--------------------------------------
+
+
+🌸 Why var Is Problematic
+--------------------------------------
+if (true) {
+  var leaky = "I escaped!";
+}
+
+
+console.log(leaky); // "I escaped!" — var ignores block boundaries
+--------------------------------------
+
+
+
+🌸 Naming Variables Well
+--------------------------------------
+let billAmount = 45.50;      // camelCase — conventional
+let tipPercentage = 18;      // camelCase — conventional
+let totalWithTip = 53.69;    // camelCase — conventional
+
+
+// Avoid these:
+// let BillAmount = 45.50;   // PascalCase — reserved for classes
+// let bill_amount = 45.50;  // snake_case — works, but not idiomatic JS
+--------------------------------------
+
+
+
+🌳 2.2  Functions & Arrow Syntax
+
+
+🌸 Traditional Function Declarations
+--------------------------------------
+function greetUser(name) {
+  return "Hello, " + name + "!";
+}
+
+const message = greetUser("Alex");
+console.log(message); // "Hello, Alex!"
+--------------------------------------
+
+
+🌸 Arrow Functions — The Modern Shorthand
+--------------------------------------
+// Traditional function
+function double(n) {
+  return n * 2;
+}
+
+
+// The exact same function written as an arrow function
+const doubleArrow = (n) => {
+  return n * 2;
+};
+
+
+// Even shorter: when there is only one expression, you can skip the braces and return
+const doubleConcise = (n) => n * 2;
+--------------------------------------
+
+
+🌸 Callbacks — Functions as Arguments
+-------------------------------------
+function runTwice(action) {
+  action();
+  action();
+}
+
+function sayHi() {
+  console.log("Hi!");
+}
+
+runTwice(sayHi); // prints "Hi!" twice
+-------------------------------------
+
+
+
+🌸 Closures — Functions That Remember
+-------------------------------------
+function makeCounter() {
+  let count = 0;           // count lives in makeCounter's scope
+
+
+  return function() {      // this inner function is the closure
+    count++;
+    return count;
+  };
+}
+
+
+const counter = makeCounter();
+console.log(counter()); // 1
+console.log(counter()); // 2
+console.log(counter()); // 3
+-------------------------------------
+
+
+
+🌳 2.3  Arrays & Objects
+
+🌸 Arrays — Ordered Lists
+-------------------------------------
+const fruits = ["apple", "banana", "cherry"];
+
+console.log(fruits[0]); // "apple"
+console.log(fruits[1]); // "banana"
+console.log(fruits[2]); // "cherry"
+console.log(fruits.length); // 3
+-------------------------------------
+
+
+🌸 CRUD Operations on Arrays
+-----------------------------------
+const expenses = ["coffee", "lunch", "taxi"];
+
+// CREATE — add to the end
+expenses.push("groceries");
+// expenses is now ["coffee", "lunch", "taxi", "groceries"]
+
+// READ — access by index
+console.log(expenses[1]); // "lunch"
+
+// UPDATE — overwrite by index
+expenses[1] = "dinner";
+// expenses is now ["coffee", "dinner", "taxi", "groceries"]
+
+// DELETE — remove by index (splice)
+expenses.splice(2, 1);    // start at index 2, remove 1 item
+// expenses is now ["coffee", "dinner", "groceries"]
+-----------------------------------
+
+
+🌸 Objects — Named Properties
+-----------------------------------
+const expense = {
+  description: "Lunch at Joe's",
+  amount: 18.50,
+  category: "food",
+  date: "2025-06-10",
+};
+
+// Access values using dot notation
+console.log(expense.description); // "Lunch at Joe's"
+console.log(expense.amount);      // 18.50
+
+// Or using bracket notation (useful when the key is a variable)
+const field = "category";
+console.log(expense[field]);      // "food"
+-----------------------------------
+
+
+🌸 Destructuring — Unpacking Values Cleanly
+-----------------------------------
+// Object destructuring
+const expense = { description: "Taxi", amount: 12, category: "transport" };
+
+const { description, amount } = expense;
+console.log(description); // "Taxi"
+console.log(amount);      // 12
+
+// Array destructuring
+const colors = ["red", "green", "blue"];
+
+const [first, second] = colors;
+console.log(first);  // "red"
+console.log(second); // "green"
+-----------------------------------
+
+
+-----------------------------------
+// These two lines...
+const description = expense.description;
+const amount = expense.amount;
+
+
+// ...become this one line with destructuring:
+const { description, amount } = expense;
+-----------------------------------
+
+
+🌸 The Spread Operator
+-----------------------------------
+/ Copy an array without modifying the original
+const original = [1, 2, 3];
+const copy = [...original];
+
+
+copy.push(4);
+console.log(original); // [1, 2, 3] — untouched
+console.log(copy);     // [1, 2, 3, 4]
+
+
+// Merge two arrays
+const a = [1, 2];
+const b = [3, 4];
+const merged = [...a, ...b]; // [1, 2, 3, 4]
+
+
+// Copy an object and override one property
+const user = { name: "Alex", role: "viewer" };
+const admin = { ...user, role: "admin" };
+// admin is { name: "Alex", role: "admin" }
+-----------------------------------
+
+
+
+🌳 2.4  Array Methods: map, filter, reduce, find
+
+
+🌸 map — Transform Every Item
+-----------------------------------
+const prices = [10, 25, 40];
+
+// Add 10% tax to every price
+const withTax = prices.map(price => price * 1.10);
+
+console.log(withTax);  // [11, 27.5, 44]
+console.log(prices);   // [10, 25, 40] — original unchanged
+-----------------------------------
+
+
+🌸 filter — Keep Only What Matches
+-----------------------------------
+const expenses = [
+  { description: "Lunch",    amount: 18, category: "food" },
+  { description: "Taxi",     amount: 12, category: "transport" },
+  { description: "Dinner",   amount: 45, category: "food" },
+  { description: "Bus pass", amount: 30, category: "transport" },
+];
+
+// Keep only food expenses
+const foodOnly = expenses.filter(item => item.category === "food");
+
+// foodOnly has 2 items: Lunch and Dinner
+-----------------------------------
+
+
+🌸 reduce — Boil an Array Down to One Value
+-----------------------------------
+const amounts = [18, 12, 45, 30];
+
+// Add them all up
+const total = amounts.reduce((sum, current) => sum + current, 0);
+
+console.log(total); // 105
+-----------------------------------
+
+Here is the mental model, step by step:
+----------------------------------
+// Step 1: sum = 0,  current = 18  → return 18
+// Step 2: sum = 18, current = 12  → return 30
+// Step 3: sum = 30, current = 45  → return 75
+// Step 4: sum = 75, current = 30  → return 105
+// Final result: 105
+----------------------------------
+
+
+🌸 find — Locate the First Match
+----------------------------------
+const tasks = [
+  { id: 1, title: "Write intro", done: true },
+  { id: 2, title: "Add examples", done: false },
+  { id: 3, title: "Review draft", done: false },
+];
+
+// Find the first incomplete task
+const nextUp = tasks.find(task => task.done === false);
+console.log(nextUp.title); // "Add examples"
+----------------------------------
+
+
+
+🌳2.5  The DOM: Selecting & Updating the Page
+
+🌸 Selecting Elements
+----------------------------------
+// Select by CSS selector — the most flexible and commonly used
+const heading = document.querySelector("h1");
+const submitBtn = document.querySelector("#submit-btn");
+const firstCard = document.querySelector(".card");
+
+// Select ALL matching elements (returns a NodeList)
+const allCards = document.querySelectorAll(".card");
+
+// Older methods (still valid, less flexible)
+const byId = document.getElementById("submit-btn");
+const byClass = document.getElementsByClassName("card");
+----------------------------------
+
+
+🌸 Event Listeners — Responding to User Actions
+----------------------------------
+// HTML: <button id="tip-btn">Calculate Tip</button>
+
+const button = document.querySelector("#tip-btn");
+
+button.addEventListener("click", function() {
+  console.log("Button was clicked!");
+});
+
+// Or with an arrow function (more common in modern code)
+button.addEventListener("click", () => {
+  console.log("Button was clicked!");
+});
+----------------------------------
+
+
+🌸 Updating the UI — Reading and Writing Content
+----------------------------------
+// HTML: <p id="result">--</p>
+
+const result = document.querySelector("#result");
+
+// textContent — plain text only (safe, preferred for displaying data)
+result.textContent = "Your tip is $9.00";
+
+// innerHTML — can include HTML tags (use carefully)
+result.innerHTML = "<strong>Your tip is $9.00</strong>";
+
+// Reading a value from an input field
+// HTML: <input id="bill-input" type="number" />
+const input = document.querySelector("#bill-input");
+console.log(input.value); // whatever the user typed
+----------------------------------
+
+
+🌸 Creating and Appending Elements
+----------------------------------
+// 1. Create the element
+const newItem = document.createElement("li");
+
+// 2. Set its content
+newItem.textContent = "Dinner — $45.00";
+
+// 3. Optionally add a CSS class
+newItem.classList.add("expense-item");
+
+// 4. Append it to the page
+const list = document.querySelector("#expense-list");
+list.appendChild(newItem);
+----------------------------------
+
+
+🌳 2.6  Template Literals & String Methods
+
+🌸 Template Literals — Dynamic Strings Without the Mess
+----------------------------------
+// Old way — concatenation
+const name = "Jordan";
+const score = 87;
+const message = "Hi, " + name + "! Your score is " + score + " out of 100.";
+----------------------------------
+
+
+----------------------------------
+// Modern way — template literal
+const name = "Jordan";
+const score = 87;
+const message = `Hi, ${name}! Your score is ${score} out of 100.`;
+
+console.log(message);
+// "Hi, Jordan! Your score is 87 out of 100."
+----------------------------------
+
+
+----------------------------------
+const tip = 9.0;
+const total = 54.0;
+
+const summary = `Tip: $${tip.toFixed(2)} | Total: $${total.toFixed(2)}`;
+// "Tip: $9.00 | Total: $54.00"
+----------------------------------
+
+
+
+🌸 Essential String Methods
+----------------------------------
+const city = "  New York  ";
+
+// trim — remove leading and trailing whitespace
+city.trim();                // "New York"
+
+// toUpperCase / toLowerCase
+"hello".toUpperCase();     // "HELLO"
+"WORLD".toLowerCase();     // "world"
+
+// includes — check if a string contains a substring
+"JavaScript is fun".includes("fun"); // true
+
+// replace — swap one substring for another
+"Hello World".replace("World", "JavaScript"); // "Hello JavaScript"
+
+// split — break a string into an array
+"apple,banana,cherry".split(","); // ["apple", "banana", "cherry"]
+----------------------------------
+
+
+
+🌳 2.7  Conditional Logic & Loops
+
+
+🌸 if / else — Making Decisions
+----------------------------------
+const billAmount = 0;
+
+if (billAmount <= 0) {
+  console.log("Please enter a valid bill amount.");
+} else if (billAmount < 10) {
+  console.log("That's a small bill!");
+} else {
+  console.log(`Processing a $${billAmount} bill.`);
+}
+----------------------------------
+
+
+🌸 Truthy and Falsy Values
+----------------------------------
+false
+0
+""          // empty string
+null
+undefined
+NaN
+----------------------------------
+
+
+----------------------------------
+const input = document.querySelector("#name-input").value;
+
+// No need to write input !== ""
+if (input) {
+  console.log("User typed something:", input);
+} else {
+  console.log("Input is empty.");
+----------------------------------
+
+
+🌸 The Ternary Operator — Inline Conditionals
+----------------------------------
+// Syntax: condition ? value-if-true : value-if-false
+
+const score = 75;
+const grade = score >= 60 ? "Pass" : "Fail";
+console.log(grade); // "Pass"
+
+// Useful inside template literals
+const items = [];
+const status = `You have ${items.length > 0 ? items.length + " items" : "nothing"} in your cart.`;
+// "You have nothing in your cart."
+----------------------------------
+
+
+🌸 Loops — Repeating Actions
+----------------------------------
+for (let i = 0; i < 5; i++) {
+  console.log(`Round ${i + 1}`);
+}
+// Round 1, Round 2, Round 3, Round 4, Round 5
+----------------------------------
+
+
+🌸 forEach — Iterate Over an Array
+----------------------------------
+const tasks = ["Design UI", "Write code", "Test app"];
+
+tasks.forEach((task, index) => {
+  console.log(`${index + 1}. ${task}`);
+});
+// 1. Design UI
+// 2. Write code
+// 3. Test app
+----------------------------------
+
+
+🌸 while — When You Don't Know How Many Times
+----------------------------------
+let attempts = 0;
+
+while (attempts < 3) {
+  console.log(`Attempt ${attempts + 1}`);
+  attempts++;
+}
+----------------------------------
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
